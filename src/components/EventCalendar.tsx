@@ -778,6 +778,7 @@ export default function EventCalendar() {
                                 <input
                                   type="checkbox"
                                   checked={qty > 0}
+                                  onClick={(e) => e.stopPropagation()}
                                   onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
                                   className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
                                 />
@@ -1102,6 +1103,7 @@ export default function EventCalendar() {
                                   <input
                                     type="checkbox"
                                     checked={qty > 0}
+                                    onClick={(e) => e.stopPropagation()}
                                     onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
                                     className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
                                   />
