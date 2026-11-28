@@ -740,60 +740,69 @@ export default function EventCalendar() {
 
                 {wantsMeal && (
                   <>
-                    {selected.mealInfo?.toLowerCase().includes("sandwich") ? (
-                      selected.menus.length > 0 && (
-                        <>
-                          <p className="mt-3 text-xs text-slate-400">Menu inclus dans le forfait repas :</p>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {selected.menus.map((m) => (
-                              <span key={m.id} className="rounded-full border border-primary-700 bg-primary-900/60 px-3 py-1 text-sm text-slate-200">
-                                {m.label}{m.maxPerPerson ? ` (max ${m.maxPerPerson}/pers.)` : ""}
-                              </span>
-                            ))}
-                          </div>
-                        </>
-                      )
-                    ) : (
-                      <>
-                        {selected.menus.length > 0 && (
-                          <p className="mt-3 text-xs text-slate-400">
-                            Cochez les menus que vous souhaitez prendre :
-                          </p>
-                        )}
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                          {(selected.menus.length > 0
-                            ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice }))
-                            : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null }]
-                          ).map((item) => {
-                            const qty = quantities[item.key] ?? 0;
+                    <>
+                      {selected.menus.length > 0 && (
+                        <p className="mt-3 text-xs text-slate-400">
+                          Sélectionnez les menus que vous souhaitez prendre :
+                        </p>
+                      )}
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {(selected.menus.length > 0
+                          ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice, max: m.maxPerPerson }))
+                          : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null, max: null as number | null }]
+                        ).map((item) => {
+                          const qty = quantities[item.key] ?? 0;
+                          const atMax = item.max != null && qty >= item.max;
+                          if (item.max != null) {
                             return (
-                              <label
+                              <div
                                 key={item.key}
-                                className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${
-                                  qty > 0
-                                    ? "border-primary-400 bg-primary-800/50"
-                                    : "border-primary-800 bg-primary-950/60"
+                                className={`flex items-center justify-between gap-3 rounded-xl border-2 p-4 transition ${
+                                  qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"
                                 }`}
                               >
-                                <input
-                                  type="checkbox"
-                                  checked={qty > 0}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
-                                  className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
-                                />
                                 <div className="min-w-0">
                                   <p className="font-medium text-silver-100">{item.label}</p>
                                   {item.extraPrice != null && item.extraPrice > 0 && (
                                     <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
                                   )}
+                                  <p className="mt-0.5 text-xs text-slate-500">Max {item.max}/pers.</p>
                                 </div>
-                              </label>
+                                <div className="flex flex-shrink-0 items-center gap-2">
+                                  <button type="button" onClick={() => setQuantity(item.key, qty - 1)} disabled={qty <= 0}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">−</button>
+                                  <span className="w-6 text-center font-display text-xl text-silver-100">{qty}</span>
+                                  <button type="button" onClick={() => !atMax && setQuantity(item.key, qty + 1)} disabled={atMax}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">+</button>
+                                </div>
+                              </div>
                             );
-                          })}
-                        </div>
-                      </>
-                    )}
+                          }
+                          return (
+                            <label
+                              key={item.key}
+                              className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${
+                                qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={qty > 0}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
+                                className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
+                              />
+                              <div className="min-w-0">
+                                <p className="font-medium text-silver-100">{item.label}</p>
+                                {item.extraPrice != null && item.extraPrice > 0 && (
+                                  <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </>
 
                     {selected.hasDrinks && selected.drinks.length > 0 && (
                       <>
@@ -1067,32 +1076,44 @@ export default function EventCalendar() {
                     </label>
                     {wantsMeal && (
                       <>
-                        {selected.mealInfo?.toLowerCase().includes("sandwich") ? (
-                          selected.menus.length > 0 && (
-                            <>
-                              <p className="mt-3 text-xs text-slate-400">Menu inclus dans le forfait repas :</p>
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                {selected.menus.map((m) => (
-                                  <span key={m.id} className="rounded-full border border-primary-700 bg-primary-900/60 px-3 py-1 text-sm text-slate-200">
-                                    {m.label}{m.maxPerPerson ? ` (max ${m.maxPerPerson}/pers.)` : ""}
-                                  </span>
-                                ))}
-                              </div>
-                            </>
-                          )
-                        ) : (
-                          <>
+                        <>
                           {selected.menus.length > 0 && (
                             <p className="mt-3 text-xs text-slate-400">
-                              Cochez les menus que vous souhaitez prendre :
+                              Sélectionnez les menus que vous souhaitez prendre :
                             </p>
                           )}
                           <div className="mt-3 grid gap-3 sm:grid-cols-2">
                             {(selected.menus.length > 0
-                              ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice }))
-                              : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null }]
+                              ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice, max: m.maxPerPerson }))
+                              : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null, max: null as number | null }]
                             ).map((item) => {
                               const qty = quantities[item.key] ?? 0;
+                              const atMax = item.max != null && qty >= item.max;
+                              if (item.max != null) {
+                                return (
+                                  <div
+                                    key={item.key}
+                                    className={`flex items-center justify-between gap-3 rounded-xl border-2 p-4 transition ${
+                                      qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"
+                                    }`}
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="font-medium text-silver-100">{item.label}</p>
+                                      {item.extraPrice != null && item.extraPrice > 0 && (
+                                        <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
+                                      )}
+                                      <p className="mt-0.5 text-xs text-slate-500">Max {item.max}/pers.</p>
+                                    </div>
+                                    <div className="flex flex-shrink-0 items-center gap-2">
+                                      <button type="button" onClick={() => setQuantity(item.key, qty - 1)} disabled={qty <= 0}
+                                        className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">−</button>
+                                      <span className="w-6 text-center font-display text-xl text-silver-100">{qty}</span>
+                                      <button type="button" onClick={() => !atMax && setQuantity(item.key, qty + 1)} disabled={atMax}
+                                        className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">+</button>
+                                    </div>
+                                  </div>
+                                );
+                              }
                               return (
                                 <label
                                   key={item.key}
@@ -1117,8 +1138,7 @@ export default function EventCalendar() {
                               );
                             })}
                           </div>
-                          </>
-                        )}
+                        </>
 
                         {selected.hasDrinks && selected.drinks.length > 0 && (
                           <>
