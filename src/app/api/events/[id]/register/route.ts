@@ -63,6 +63,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const wantsMeal = !!body.wantsMeal && event.hasMeal;
   const mealNotes = wantsMeal ? body.mealNotes || null : null;
   const mealOrders: MealOrderInput[] = wantsMeal && Array.isArray(body.mealOrders) ? body.mealOrders : [];
+  type DrinkOrderInput = { drinkId: string; quantity: number };
+  const drinkOrders: DrinkOrderInput[] = event.hasDrinks && Array.isArray(body.drinkOrders)
+    ? (body.drinkOrders as DrinkOrderInput[]).filter((o) => o.drinkId && o.quantity > 0)
+    : [];
   type EquipmentSelection = { id: string; quantity: number };
   const equipmentSelections: EquipmentSelection[] =
     event.activityType === "AIRSOFT" && Array.isArray(body.equipmentSelections)
@@ -197,6 +201,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
               .filter((o) => o.quantity > 0)
               .map((o) => ({ menuId: o.menuId || null, quantity: o.quantity })),
           }
+        : undefined,
+      drinkOrders: drinkOrders.length > 0
+        ? { create: drinkOrders.map((o) => ({ drinkId: o.drinkId, quantity: o.quantity })) }
         : undefined,
       rentals: allRentals.length > 0
         ? { create: allRentals }
