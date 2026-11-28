@@ -28,7 +28,7 @@ export async function GET() {
     where: isBureau ? undefined : { bureauOnly: false, showOnCalendar: true },
     orderBy: { startsAt: "asc" },
     include: {
-      registrations: { include: { mealOrders: true, rentals: { include: { equipment: true } } } },
+      registrations: { include: { mealOrders: true, drinkOrders: true, rentals: { include: { equipment: true } } } },
       menus: true,
       drinks: true,
       boardGames: true,

@@ -234,8 +234,19 @@ model EventDrink {
   stock        Int?
   catalogId    String?
 
-  event   Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  catalog DrinkCatalog? @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+  event      Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  catalog    DrinkCatalog?    @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+  orderItems DrinkOrderItem[]
+}
+
+model DrinkOrderItem {
+  id             String @id @default(cuid())
+  registrationId String
+  drinkId        String?
+  quantity       Int
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  drink        EventDrink?       @relation(fields: [drinkId], references: [id], onDelete: SetNull)
 }
 
 model MealMenu {
@@ -269,10 +280,11 @@ model EventRegistration {
   participationPaid Boolean  @default(false)
   createdAt         DateTime @default(now())
 
-  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event      Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  mealOrders MealOrderItem[]
-  rentals    EquipmentRental[]
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event       Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  mealOrders  MealOrderItem[]
+  drinkOrders DrinkOrderItem[]
+  rentals     EquipmentRental[]
 
   @@unique([userId, eventId])
 }

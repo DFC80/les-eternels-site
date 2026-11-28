@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 type MealMenu = { id: string; label: string; maxPerPerson: number | null; showQuantity: boolean; extraPrice: number | null };
 type DrinkItem = { id: string; label: string; maxPerPerson: number | null };
 type MealOrder = { id: string; menuId: string | null; quantity: number };
+type DrinkOrder = { id: string; drinkId: string | null; quantity: number };
 
 type Equipment = {
   id: string;
@@ -43,6 +44,7 @@ type EventRegistration = {
   hasOwnEquipment: boolean;
   isPaid: boolean;
   mealOrders: MealOrder[];
+  drinkOrders: DrinkOrder[];
   rentals: EquipmentRental[];
 };
 
@@ -414,6 +416,12 @@ export default function EventCalendar() {
       const key = order.menuId ?? GENERIC_MEAL_KEY;
       initialQuantities[key] = (initialQuantities[key] ?? 0) + order.quantity;
     }
+    for (const order of myReg?.drinkOrders ?? []) {
+      if (order.drinkId) {
+        const key = `drink_${order.drinkId}`;
+        initialQuantities[key] = (initialQuantities[key] ?? 0) + order.quantity;
+      }
+    }
     setQuantities(initialQuantities);
 
     const rentedEquipment: Record<string, number> = {};
@@ -428,7 +436,9 @@ export default function EventCalendar() {
     setQuantities((prev) => ({ ...prev, [key]: Math.max(0, value) }));
   }
 
-  const totalMealQuantity = Object.values(quantities).reduce((sum, q) => sum + (q || 0), 0);
+  const totalMealQuantity = Object.entries(quantities)
+    .filter(([k]) => !k.startsWith("drink_"))
+    .reduce((sum, [, q]) => sum + (q || 0), 0);
 
   const selectedEquipmentTotal = equipmentList
     .reduce((sum, eq) => sum + eq.rentalCost * (selectedEquipment[eq.id] ?? 0), 0);
@@ -440,14 +450,17 @@ export default function EventCalendar() {
       return;
     }
     const mealOrders = Object.entries(quantities)
-      .filter(([, qty]) => qty > 0)
+      .filter(([key, qty]) => qty > 0 && !key.startsWith("drink_"))
       .map(([key, quantity]) => ({ menuId: key === GENERIC_MEAL_KEY ? null : key, quantity }));
+    const drinkOrders = Object.entries(quantities)
+      .filter(([key, qty]) => qty > 0 && key.startsWith("drink_"))
+      .map(([key, quantity]) => ({ drinkId: key.replace("drink_", ""), quantity }));
     setLoadingAction(true);
     setActionError(null);
     const res = await fetch(`/api/events/${ev.id}/register/meal`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wantsMeal, mealOrders, mealNotes }),
+      body: JSON.stringify({ wantsMeal, mealOrders, mealNotes, drinkOrders }),
     });
     setLoadingAction(false);
     if (!res.ok) {
@@ -503,8 +516,11 @@ export default function EventCalendar() {
     }
 
     const mealOrders = Object.entries(quantities)
-      .filter(([, qty]) => qty > 0)
+      .filter(([key, qty]) => qty > 0 && !key.startsWith("drink_"))
       .map(([key, quantity]) => ({ menuId: key === GENERIC_MEAL_KEY ? null : key, quantity }));
+    const drinkOrders = Object.entries(quantities)
+      .filter(([key, qty]) => qty > 0 && key.startsWith("drink_"))
+      .map(([key, quantity]) => ({ drinkId: key.replace("drink_", ""), quantity }));
 
     const equipmentSelections = wantsEquipment
       ? Object.entries(selectedEquipment).filter(([, qty]) => qty > 0).map(([id, quantity]) => ({ id, quantity }))
@@ -516,7 +532,7 @@ export default function EventCalendar() {
     const res = await fetch(`/api/events/${ev.id}/register`, {
       method: registered ? "DELETE" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: registered ? undefined : JSON.stringify({ wantsMeal, mealOrders, mealNotes, equipmentSelections, participationFee, hasOwnEquipment: ev.activityType === "AIRSOFT" ? hasOwnEquipment : undefined }),
+      body: registered ? undefined : JSON.stringify({ wantsMeal, mealOrders, mealNotes, drinkOrders, equipmentSelections, participationFee, hasOwnEquipment: ev.activityType === "AIRSOFT" ? hasOwnEquipment : undefined }),
     });
     setLoadingAction(false);
     if (!res.ok) {
@@ -806,13 +822,36 @@ export default function EventCalendar() {
 
                     {selected.hasDrinks && selected.drinks.length > 0 && (
                       <>
-                        <p className="mt-3 text-xs text-slate-400">🥤 Boissons proposées :</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {selected.drinks.map((d) => (
-                            <span key={d.id} className="rounded-full border border-primary-700 bg-primary-900/60 px-3 py-1 text-sm text-slate-200">
-                              {d.label}{d.maxPerPerson ? ` (max ${d.maxPerPerson}/pers.)` : ""}
-                            </span>
-                          ))}
+                        <p className="mt-3 text-xs text-slate-400">🥤 Boissons :</p>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          {selected.drinks.map((d) => {
+                            const dkey = `drink_${d.id}`;
+                            const qty = quantities[dkey] ?? 0;
+                            const atMax = d.maxPerPerson != null && qty >= d.maxPerPerson;
+                            if (d.maxPerPerson != null) {
+                              return (
+                                <div key={d.id} className={`flex items-center justify-between gap-3 rounded-xl border-2 p-4 transition ${qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"}`}>
+                                  <div className="min-w-0">
+                                    <p className="font-medium text-silver-100">{d.label}</p>
+                                    <p className="mt-0.5 text-xs text-slate-500">Max {d.maxPerPerson}/pers.</p>
+                                  </div>
+                                  <div className="flex flex-shrink-0 items-center gap-2">
+                                    <button type="button" onClick={() => setQuantity(dkey, qty - 1)} disabled={qty <= 0} className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">−</button>
+                                    <span className="w-6 text-center font-display text-xl text-silver-100">{qty}</span>
+                                    <button type="button" onClick={() => !atMax && setQuantity(dkey, qty + 1)} disabled={atMax} className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">+</button>
+                                  </div>
+                                </div>
+                              );
+                            }
+                            return (
+                              <label key={d.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"}`}>
+                                <input type="checkbox" checked={qty > 0} onClick={(e) => e.stopPropagation()} onChange={(e) => setQuantity(dkey, e.target.checked ? 1 : 0)} className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400" />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-silver-100">{d.label}</p>
+                                </div>
+                              </label>
+                            );
+                          })}
                         </div>
                       </>
                     )}
@@ -1142,13 +1181,36 @@ export default function EventCalendar() {
 
                         {selected.hasDrinks && selected.drinks.length > 0 && (
                           <>
-                            <p className="mt-3 text-xs text-slate-400">🥤 Boissons proposées :</p>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              {selected.drinks.map((d) => (
-                                <span key={d.id} className="rounded-full border border-primary-700 bg-primary-900/60 px-3 py-1 text-sm text-slate-200">
-                                  {d.label}{d.maxPerPerson ? ` (max ${d.maxPerPerson}/pers.)` : ""}
-                                </span>
-                              ))}
+                            <p className="mt-3 text-xs text-slate-400">🥤 Boissons :</p>
+                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                              {selected.drinks.map((d) => {
+                                const dkey = `drink_${d.id}`;
+                                const qty = quantities[dkey] ?? 0;
+                                const atMax = d.maxPerPerson != null && qty >= d.maxPerPerson;
+                                if (d.maxPerPerson != null) {
+                                  return (
+                                    <div key={d.id} className={`flex items-center justify-between gap-3 rounded-xl border-2 p-4 transition ${qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"}`}>
+                                      <div className="min-w-0">
+                                        <p className="font-medium text-silver-100">{d.label}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500">Max {d.maxPerPerson}/pers.</p>
+                                      </div>
+                                      <div className="flex flex-shrink-0 items-center gap-2">
+                                        <button type="button" onClick={() => setQuantity(dkey, qty - 1)} disabled={qty <= 0} className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">−</button>
+                                        <span className="w-6 text-center font-display text-xl text-silver-100">{qty}</span>
+                                        <button type="button" onClick={() => !atMax && setQuantity(dkey, qty + 1)} disabled={atMax} className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">+</button>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <label key={d.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"}`}>
+                                    <input type="checkbox" checked={qty > 0} onClick={(e) => e.stopPropagation()} onChange={(e) => setQuantity(dkey, e.target.checked ? 1 : 0)} className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400" />
+                                    <div className="min-w-0">
+                                      <p className="font-medium text-silver-100">{d.label}</p>
+                                    </div>
+                                  </label>
+                                );
+                              })}
                             </div>
                           </>
                         )}

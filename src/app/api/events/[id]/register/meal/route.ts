@@ -38,8 +38,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const mealOrders = rawOrders
     .filter((o) => o.quantity > 0)
     .map((o) => ({ menuId: o.menuId === GENERIC_MEAL_KEY ? null : o.menuId, quantity: o.quantity }));
+  const drinkOrders: { drinkId: string; quantity: number }[] =
+    event.hasDrinks && Array.isArray(body.drinkOrders)
+      ? (body.drinkOrders as { drinkId: string; quantity: number }[]).filter((o) => o.drinkId && o.quantity > 0)
+      : [];
 
   await prisma.mealOrderItem.deleteMany({ where: { registrationId: registration.id } });
+  await prisma.drinkOrderItem.deleteMany({ where: { registrationId: registration.id } });
 
   await prisma.eventRegistration.update({
     where: { id: registration.id },
@@ -47,6 +52,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       wantsMeal,
       mealNotes,
       ...(mealOrders.length > 0 && { mealOrders: { create: mealOrders } }),
+      ...(drinkOrders.length > 0 && { drinkOrders: { create: drinkOrders } }),
     },
   });
 
