@@ -755,67 +755,39 @@ export default function EventCalendar() {
                       )
                     ) : (
                       <>
-                        <p className="mt-3 text-xs text-slate-400">
-                          Composez votre repas en choisissant une ou plusieurs portions ci-dessous — le
-                          prix reste fixé à {selected.mealPrice}€, quel que soit le nombre de portions
-                          choisies.
-                        </p>
+                        {selected.menus.length > 0 && (
+                          <p className="mt-3 text-xs text-slate-400">
+                            Cochez les menus que vous souhaitez prendre :
+                          </p>
+                        )}
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           {(selected.menus.length > 0
-                            ? selected.menus.map((m) => ({ key: m.id, label: m.label, max: m.maxPerPerson, showQuantity: m.showQuantity, extraPrice: m.extraPrice }))
-                            : [{ key: GENERIC_MEAL_KEY, label: "Repas", max: null as number | null, showQuantity: true, extraPrice: null as number | null }]
+                            ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice }))
+                            : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null }]
                           ).map((item) => {
                             const qty = quantities[item.key] ?? 0;
-                            const atMax = item.max != null && qty >= item.max;
                             return (
-                              <div
+                              <label
                                 key={item.key}
-                                className={`rounded-xl border-2 p-4 text-center transition ${
+                                className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${
                                   qty > 0
                                     ? "border-primary-400 bg-primary-800/50"
                                     : "border-primary-800 bg-primary-950/60"
                                 }`}
                               >
-                                <p className="font-medium text-silver-100">{item.label}</p>
-                                {item.extraPrice != null && item.extraPrice > 0 && (
-                                  <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
-                                )}
-                                {item.showQuantity ? (
-                                  <>
-                                    {item.max != null && (
-                                      <p className="mt-0.5 text-xs text-slate-500">Max {item.max}/pers.</p>
-                                    )}
-                                    <div className="mt-3 flex items-center justify-center gap-3">
-                                      <button
-                                        type="button"
-                                        onClick={() => setQuantity(item.key, qty - 1)}
-                                        className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800"
-                                      >
-                                        −
-                                      </button>
-                                      <span className="w-8 font-display text-xl text-silver-100">{qty}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => !atMax && setQuantity(item.key, qty + 1)}
-                                        disabled={atMax}
-                                        className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </>
-                                ) : (
-                                  <label className="mt-3 flex cursor-pointer items-center justify-center gap-2">
-                                    <input
-                                      type="checkbox"
-                                      checked={qty > 0}
-                                      onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
-                                      className="h-5 w-5 rounded border-primary-600 bg-primary-950 accent-primary-400"
-                                    />
-                                    <span className="text-sm text-slate-300">Sélectionner</span>
-                                  </label>
-                                )}
-                              </div>
+                                <input
+                                  type="checkbox"
+                                  checked={qty > 0}
+                                  onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
+                                  className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-silver-100">{item.label}</p>
+                                  {item.extraPrice != null && item.extraPrice > 0 && (
+                                    <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
+                                  )}
+                                </div>
+                              </label>
                             );
                           })}
                         </div>
@@ -1108,52 +1080,42 @@ export default function EventCalendar() {
                             </>
                           )
                         ) : (
+                          <>
+                          {selected.menus.length > 0 && (
+                            <p className="mt-3 text-xs text-slate-400">
+                              Cochez les menus que vous souhaitez prendre :
+                            </p>
+                          )}
                           <div className="mt-3 grid gap-3 sm:grid-cols-2">
                             {(selected.menus.length > 0
-                              ? selected.menus.map((m) => ({ key: m.id, label: m.label, max: m.maxPerPerson, showQuantity: m.showQuantity, extraPrice: m.extraPrice }))
-                              : [{ key: GENERIC_MEAL_KEY, label: "Repas", max: null as number | null, showQuantity: true, extraPrice: null as number | null }]
+                              ? selected.menus.map((m) => ({ key: m.id, label: m.label, extraPrice: m.extraPrice }))
+                              : [{ key: GENERIC_MEAL_KEY, label: "Repas", extraPrice: null as number | null }]
                             ).map((item) => {
                               const qty = quantities[item.key] ?? 0;
-                              const atMax = item.max != null && qty >= item.max;
                               return (
-                                <div
+                                <label
                                   key={item.key}
-                                  className={`rounded-xl border-2 p-4 text-center transition ${
+                                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${
                                     qty > 0 ? "border-primary-400 bg-primary-800/50" : "border-primary-800 bg-primary-950/60"
                                   }`}
                                 >
-                                  <p className="font-medium text-silver-100">{item.label}</p>
-                                  {item.extraPrice != null && item.extraPrice > 0 && (
-                                    <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
-                                  )}
-                                  {item.showQuantity ? (
-                                    <>
-                                      {item.max != null && (
-                                        <p className="mt-0.5 text-xs text-slate-500">Max {item.max}/pers.</p>
-                                      )}
-                                      <div className="mt-3 flex items-center justify-center gap-3">
-                                        <button type="button" onClick={() => setQuantity(item.key, qty - 1)}
-                                          className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800">−</button>
-                                        <span className="w-8 font-display text-xl text-silver-100">{qty}</span>
-                                        <button type="button" onClick={() => !atMax && setQuantity(item.key, qty + 1)} disabled={atMax}
-                                          className="flex h-8 w-8 items-center justify-center rounded-full border border-primary-600 text-lg text-slate-200 hover:bg-primary-800 disabled:opacity-40">+</button>
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <label className="mt-3 flex cursor-pointer items-center justify-center gap-2">
-                                      <input
-                                        type="checkbox"
-                                        checked={qty > 0}
-                                        onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
-                                        className="h-5 w-5 rounded border-primary-600 bg-primary-950 accent-primary-400"
-                                      />
-                                      <span className="text-sm text-slate-300">Sélectionner</span>
-                                    </label>
-                                  )}
-                                </div>
+                                  <input
+                                    type="checkbox"
+                                    checked={qty > 0}
+                                    onChange={(e) => setQuantity(item.key, e.target.checked ? 1 : 0)}
+                                    className="h-5 w-5 flex-shrink-0 rounded border-primary-600 bg-primary-950 accent-primary-400"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-medium text-silver-100">{item.label}</p>
+                                    {item.extraPrice != null && item.extraPrice > 0 && (
+                                      <p className="mt-0.5 text-xs font-medium text-amber-400">+{(item.extraPrice / 100).toFixed(2).replace(".", ",")}€ supplément</p>
+                                    )}
+                                  </div>
+                                </label>
                               );
                             })}
                           </div>
+                          </>
                         )}
 
                         {selected.hasDrinks && selected.drinks.length > 0 && (
