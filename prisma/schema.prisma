@@ -132,6 +132,7 @@ model Event {
   showOnCalendar            Boolean   @default(false)
   notificationSentAt        DateTime?
   adminNotificationSentAt   DateTime?
+  summaryEmailSentAt        DateTime?
 
   registrations   EventRegistration[]
   menus           MealMenu[]
