@@ -129,6 +129,69 @@ export async function sendNewEventRegistrationToAdmin(params: {
   await sendMail(adminEmail, `Nouvelle inscription — ${memberName} à ${eventTitle}`, html);
 }
 
+export async function sendNewEventRegistrationToResponsable(params: {
+  to: string;
+  memberName: string;
+  memberEmail: string;
+  eventTitle: string;
+  startsAt: Date;
+  location: string;
+  wantsMeal: boolean;
+  mealPrice: number;
+  participationFee: number;
+  equipment: { name: string; rentalCost: number; quantity: number }[];
+  coverImage?: string | null;
+  eventUrl?: string;
+}) {
+  const { to, memberName, memberEmail, eventTitle, startsAt, location, wantsMeal, mealPrice, participationFee, equipment, coverImage, eventUrl } = params;
+
+  const dateStr = startsAt.toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  const coverHtml = coverHtmlFor(coverImage);
+
+  const prestations: string[] = [];
+  if (wantsMeal) prestations.push(`Repas — ${mealPrice}€`);
+  if (participationFee > 0) prestations.push(`Participation invité — ${participationFee / 100}€`);
+  for (const eq of equipment) {
+    const qty = eq.quantity > 1 ? `${eq.quantity}× ` : "";
+    prestations.push(`Location ${qty}${eq.name} — ${eq.rentalCost * eq.quantity}€`);
+  }
+  const prestationsHtml = prestations.length > 0
+    ? `<ul style="margin:8px 0;padding-left:20px;">${prestations.map((p) => `<li>${p}</li>`).join("")}</ul>`
+    : `<p style="color:#888;">Aucune prestation supplémentaire.</p>`;
+
+  const eventLinkHtml = eventUrl
+    ? `<p style="margin-top:16px;"><a href="${eventUrl}" style="color:#6366f1;">Voir l'événement →</a></p>`
+    : "";
+
+  const html = wrapHtml(
+    "Nouvelle inscription à un événement",
+    `
+      ${coverHtml}
+      <p>Un membre s'est inscrit à un événement de votre activité. L'inscription est <strong>en attente de validation</strong>.</p>
+      <table style="border-collapse: collapse; width: 100%; margin-top: 12px;">
+        <tr><td style="padding: 6px 12px; font-weight: bold; color: #555;">Membre</td><td style="padding: 6px 12px;">${memberName} (${memberEmail})</td></tr>
+        <tr style="background:#f9f9f9"><td style="padding: 6px 12px; font-weight: bold; color: #555;">Événement</td><td style="padding: 6px 12px;">${eventTitle}</td></tr>
+        <tr><td style="padding: 6px 12px; font-weight: bold; color: #555;">Date</td><td style="padding: 6px 12px;">${dateStr}</td></tr>
+        <tr style="background:#f9f9f9"><td style="padding: 6px 12px; font-weight: bold; color: #555;">Lieu</td><td style="padding: 6px 12px;"><a href="${mapsUrl}" style="color:#6366f1;">${location}</a></td></tr>
+      </table>
+      <p style="margin-top: 16px; font-weight: bold; color: #555;">Prestations choisies :</p>
+      ${prestationsHtml}
+      ${eventLinkHtml}
+    `
+  );
+  await sendMail(to, `Nouvelle inscription — ${memberName} à ${eventTitle}`, html);
+}
+
 export async function sendRegistrationModificationToAdmin(params: {
   memberName: string;
   memberEmail: string;
