@@ -8,9 +8,10 @@ datasource db {
 }
 
 model BureauRole {
-  id    String @id @default(cuid())
-  label String @unique
-  order Int    @default(0)
+  id          String  @id @default(cuid())
+  label       String  @unique
+  order       Int     @default(0)
+  activityKey String? // ex: "AIRSOFT", "JEUX_DE_PLATEAU", "JEUX_DE_ROLE", "JEUX_DE_FIGURINES"
 
   userRoles UserBureauRole[]
 }

@@ -15,12 +15,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Non autorisé." }, { status: 403 });
 
-  const { label, order } = await request.json();
+  const { label, order, activityKey } = await request.json();
   const role = await prisma.bureauRole.update({
     where: { id: params.id },
     data: {
       ...(label !== undefined && { label }),
       ...(order !== undefined && { order }),
+      ...(activityKey !== undefined && { activityKey: activityKey || null }),
     },
   });
   return NextResponse.json(role);

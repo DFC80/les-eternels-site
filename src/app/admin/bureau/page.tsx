@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-type BureauRole = { id: string; label: string; order: number };
+const ACTIVITY_OPTIONS = [
+  { key: "", label: "Aucune activité" },
+  { key: "AIRSOFT", label: "Airsoft" },
+  { key: "JEUX_DE_PLATEAU", label: "Jeux de société" },
+  { key: "JEUX_DE_ROLE", label: "Jeux de rôle" },
+  { key: "JEUX_DE_FIGURINES", label: "Jeux de figurines" },
+];
+
+type BureauRole = { id: string; label: string; order: number; activityKey?: string | null };
 type Member = {
   id: string;
   firstName: string;
@@ -64,6 +72,15 @@ export default function AdminBureauPage() {
       body: JSON.stringify({ label: label.trim() }),
     });
     setEditingRole(null);
+    await load();
+  }
+
+  async function saveRoleActivityKey(id: string, activityKey: string) {
+    await fetch(`/api/admin/bureau-roles/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activityKey: activityKey || null }),
+    });
     await load();
   }
 
@@ -162,6 +179,16 @@ export default function AdminBureauPage() {
                   <span className="flex-1 text-slate-200">{role.label}</span>
                 )}
                 <span className="text-xs text-slate-500">{count} membre(s)</span>
+                <select
+                  value={role.activityKey ?? ""}
+                  onChange={(e) => saveRoleActivityKey(role.id, e.target.value)}
+                  className="rounded border border-primary-700 bg-primary-950 px-2 py-0.5 text-xs text-slate-300 focus:outline-none"
+                  title="Activité associée (pour les notifications)"
+                >
+                  {ACTIVITY_OPTIONS.map((o) => (
+                    <option key={o.key} value={o.key}>{o.label}</option>
+                  ))}
+                </select>
                 <button onClick={() => setEditingRole({ id: role.id, label: role.label })} className="text-xs text-primary-300 hover:underline">Renommer</button>
                 <button onClick={() => deleteRole(role.id, role.label)} className="text-xs text-red-400 hover:underline">Supprimer</button>
               </div>

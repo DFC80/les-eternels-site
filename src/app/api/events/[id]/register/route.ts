@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendEventRegistrationConfirmation, sendNewEventRegistrationToAdmin } from "@/lib/mail";
+import { sendEventRegistrationConfirmation, sendNewEventRegistrationToAdmin, sendNewEventRegistrationToResponsable } from "@/lib/mail";
 import { currentSeasonYear, nextSeasonYear } from "@/lib/membership";
 
 type MealOrderInput = { menuId?: string | null; quantity: number };
@@ -236,6 +236,31 @@ export async function POST(request: Request, { params }: { params: { id: string 
   });
 
   if (user) {
+    const notificationParams = {
+      memberName: `${user.firstName} ${user.name}`,
+      memberEmail: user.email,
+      eventTitle: event.title,
+      startsAt: event.startsAt,
+      location: event.location,
+      wantsMeal,
+      mealPrice: event.mealPrice,
+      participationFee,
+      equipment: equipmentList,
+      coverImage: activity?.coverImage ?? null,
+      eventUrl,
+    };
+
+    const responsables = event.activityType && event.activityType !== "AUTRE"
+      ? await prisma.user.findMany({
+          where: {
+            bureauRoles: {
+              some: { bureauRole: { activityKey: event.activityType } },
+            },
+          },
+          select: { email: true },
+        })
+      : [];
+
     await Promise.all([
       sendEventRegistrationConfirmation({
         to: user.email,
@@ -250,19 +275,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
         coverImage: activity?.coverImage ?? null,
         eventUrl,
       }),
-      sendNewEventRegistrationToAdmin({
-        memberName: `${user.firstName} ${user.name}`,
-        memberEmail: user.email,
-        eventTitle: event.title,
-        startsAt: event.startsAt,
-        location: event.location,
-        wantsMeal,
-        mealPrice: event.mealPrice,
-        participationFee,
-        equipment: equipmentList,
-        coverImage: activity?.coverImage ?? null,
-        eventUrl,
-      }),
+      sendNewEventRegistrationToAdmin(notificationParams),
+      ...responsables.map((r) => sendNewEventRegistrationToResponsable({ to: r.email, ...notificationParams })),
     ]);
   }
 
