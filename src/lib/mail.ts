@@ -1342,3 +1342,91 @@ export async function sendPasswordResetEmail(params: { to: string; firstName: st
   );
   await sendMail(to, "Réinitialisation de votre mot de passe — Les Éternels", html);
 }
+
+type RegistrationSummaryItem = {
+  memberName: string;
+  memberEmail: string;
+  status: string;
+  wantsMeal: boolean;
+  participationFee: number;
+  mealOrders: { label: string; quantity: number }[];
+  drinkOrders: { label: string; quantity: number }[];
+  rentals: { name: string; quantity: number; isFree: boolean }[];
+};
+
+export async function sendEventRegistrationSummary(params: {
+  to: string;
+  eventTitle: string;
+  startsAt: Date;
+  location: string;
+  eventUrl?: string;
+  coverImage?: string | null;
+  registrations: RegistrationSummaryItem[];
+}) {
+  const { to, eventTitle, startsAt, location, eventUrl, coverImage, registrations } = params;
+
+  const dateStr = startsAt.toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  const coverHtml = coverHtmlFor(coverImage);
+  const eventLinkHtml = eventUrl
+    ? `<p style="margin-top:16px;"><a href="${eventUrl}" style="color:#6366f1;">Voir l'événement →</a></p>`
+    : "";
+
+  const statusLabel = (s: string) =>
+    s === "APPROVED" ? "Confirmé" : s === "PENDING" ? "En attente" : "Refusé";
+
+  const rowsHtml = registrations.map((r, i) => {
+    const bg = i % 2 === 0 ? "" : ' style="background:#f9f9f9"';
+    const prestations: string[] = [];
+    if (r.wantsMeal) prestations.push("Repas");
+    if (r.participationFee > 0) prestations.push(`Participation invité ${r.participationFee / 100}€`);
+    for (const m of r.mealOrders) prestations.push(`${m.quantity}× ${m.label}`);
+    for (const d of r.drinkOrders) prestations.push(`${d.quantity}× ${d.label}`);
+    for (const eq of r.rentals) {
+      if (!eq.isFree) prestations.push(`Location ${eq.quantity}× ${eq.name}`);
+    }
+    return `<tr${bg}>
+      <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.memberName}</td>
+      <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.memberEmail}</td>
+      <td style="padding:6px 10px;border:1px solid #e5e7eb;">${statusLabel(r.status)}</td>
+      <td style="padding:6px 10px;border:1px solid #e5e7eb;">${prestations.join(", ") || "—"}</td>
+    </tr>`;
+  }).join("");
+
+  const html = wrapHtml(
+    `Récapitulatif des inscriptions — ${eventTitle}`,
+    `
+      ${coverHtml}
+      <p>Voici le récapitulatif des inscriptions pour l'événement <strong>${eventTitle}</strong>.</p>
+      <table style="border-collapse:collapse;width:100%;margin-top:12px;">
+        <tr><td style="padding:6px 12px;font-weight:bold;color:#555;">Date</td><td style="padding:6px 12px;">${dateStr}</td></tr>
+        <tr style="background:#f9f9f9"><td style="padding:6px 12px;font-weight:bold;color:#555;">Lieu</td><td style="padding:6px 12px;"><a href="${mapsUrl}" style="color:#6366f1;">${location}</a></td></tr>
+        <tr><td style="padding:6px 12px;font-weight:bold;color:#555;">Inscriptions</td><td style="padding:6px 12px;"><strong>${registrations.length}</strong></td></tr>
+      </table>
+      <p style="margin-top:20px;font-weight:bold;color:#555;">Détail des inscriptions :</p>
+      <table style="border-collapse:collapse;width:100%;font-size:13px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:6px 10px;border:1px solid #e5e7eb;text-align:left;">Membre</th>
+            <th style="padding:6px 10px;border:1px solid #e5e7eb;text-align:left;">Email</th>
+            <th style="padding:6px 10px;border:1px solid #e5e7eb;text-align:left;">Statut</th>
+            <th style="padding:6px 10px;border:1px solid #e5e7eb;text-align:left;">Prestations</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      ${eventLinkHtml}
+    `
+  );
+
+  await sendMail(to, `Récapitulatif des inscriptions — ${eventTitle}`, html);
+}
