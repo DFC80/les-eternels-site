@@ -378,6 +378,13 @@ export default function AdminMembersPage() {
           >
             🖨️ Imprimer les cotisations
           </Link>
+          <Link
+            href="/admin/impayes/impression"
+            target="_blank"
+            className="rounded-md border border-primary-700 px-4 py-2 text-sm font-medium text-primary-300 hover:bg-primary-800/60"
+          >
+            🖨️ Éléments impayés
+          </Link>
           {canEdit && (
             <button
               onClick={openGroupEmail}
