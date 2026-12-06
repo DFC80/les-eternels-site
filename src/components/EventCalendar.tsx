@@ -134,49 +134,18 @@ function isEligibleByMembership(activityType: string, membership: Membership, ac
   return membership.extraActivityKeys.includes(activityType);
 }
 
-function getMembershipWarning(ev: CalendarEvent, membership: Membership, activityMeta: ActivityMeta[]) {
+function getMembershipMessage(ev: CalendarEvent, membership: Membership, activityMeta: ActivityMeta[]): string {
   const act = activityMeta.find((a) => a.key === ev.activityType);
   const label = act ? `${act.emoji} ${act.label}` : ev.activityType;
 
-  if (!membership) {
-    return (
-      <p className="mt-4 text-sm text-amber-400">
-        Vous n&apos;êtes pas encore adhérent. Adhérez à l&apos;activité{" "}
-        <strong className="text-amber-300">{label}</strong> pour vous inscrire.{" "}
-        <a href="/mon-compte" className="underline hover:text-amber-200">Gérer mon adhésion →</a>
-      </p>
-    );
-  }
-
-  if (membership.expired) {
-    return (
-      <p className="mt-4 text-sm text-amber-400">
-        Votre cotisation {membership.year}-{membership.year + 1} est expirée. Renouvelez votre adhésion en incluant{" "}
-        <strong className="text-amber-300">{label}</strong> pour vous inscrire.{" "}
-        <a href="/mon-compte" className="underline hover:text-amber-200">Renouveler mon adhésion →</a>
-      </p>
-    );
-  }
-
+  if (!membership) return `Vous n'êtes pas encore adhérent. Adhérez à l'activité ${label} pour vous inscrire gratuitement.`;
+  if (membership.expired) return `Votre cotisation ${membership.year}-${membership.year + 1} est expirée. Renouvelez votre adhésion en incluant l'activité ${label}.`;
   if (membership.isFuture && daysUntilNextSeason(membership.year, ev.startsAt) > 70) {
     const earliestDate = new Date(new Date(membership.year, 8, 1).getTime() - 70 * 86400000);
     const formatted = earliestDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-    return (
-      <p className="mt-4 text-sm text-amber-400">
-        Votre adhésion {membership.year}-{membership.year + 1} vous permettra de vous inscrire à un évènement dont la date est à partir du{" "}
-        <strong className="text-amber-300">{formatted}</strong> (70 jours avant le 1er septembre). Pour cet événement,{" "}
-        <a href="/mon-compte" className="underline hover:text-amber-200">adhérez à la saison en cours →</a>
-      </p>
-    );
+    return `Votre adhésion ${membership.year}-${membership.year + 1} ne couvre pas cet événement (accessible à partir du ${formatted}).`;
   }
-
-  return (
-    <p className="mt-4 text-sm text-amber-400">
-      Votre cotisation {membership.year}-{membership.year + 1} ne couvre pas l&apos;activité{" "}
-      <strong className="text-amber-300">{label}</strong>. Mettez à jour votre adhésion pour accéder à cet événement.{" "}
-      <a href="/mon-compte" className="underline hover:text-amber-200">Mettre à jour →</a>
-    </p>
-  );
+  return `Votre cotisation ${membership.year}-${membership.year + 1} ne couvre pas l'activité ${label}.`;
 }
 
 export default function EventCalendar() {
@@ -1589,54 +1558,38 @@ export default function EventCalendar() {
             )}
 
             {!isRegistrationClosed(selected) && !isEligible(selected) && !isRegistered(selected) && (
-              <>
-                {getMembershipWarning(selected, membership, activityMeta)}
-
-                {selected.activityType === "AIRSOFT" && (
-                  <div className="mt-4 rounded-xl border border-amber-800/60 bg-amber-950/30 p-5">
-                    <p className="font-display text-base text-amber-200">💶 Participation invité — 5€</p>
-                    <p className="mt-2 text-sm text-slate-300">
-                      Vous pouvez toutefois assister à cette sortie en réglant une participation de{" "}
-                      <strong className="text-white">5€ sur place</strong>. Acceptez-vous cette condition ?
-                    </p>
-                    <div className="mt-4 flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setParticipationAccepted(true)}
-                        className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
-                          participationAccepted === true
-                            ? "bg-emerald-600 text-white"
-                            : "border border-emerald-700 text-emerald-300 hover:bg-emerald-900/40"
-                        }`}
-                      >
-                        ✓ Oui, je participe (5€)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setParticipationAccepted(false)}
-                        className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
-                          participationAccepted === false
-                            ? "bg-red-800 text-white"
-                            : "border border-red-900 text-red-400 hover:bg-red-950/40"
-                        }`}
-                      >
-                        ✗ Non, je refuse
-                      </button>
-                    </div>
-                    {participationAccepted === true && (
-                      <p className="mt-3 text-sm text-emerald-400">
-                        5€ à régler sur place le jour de l&apos;événement.
-                      </p>
-                    )}
-                    {participationAccepted === false && (
-                      <p className="mt-3 text-sm text-amber-400">
-                        Pour vous inscrire gratuitement, adhérez à l&apos;activité Airsoft.{" "}
-                        <a href="/mon-compte" className="underline hover:text-amber-200">Gérer mon adhésion →</a>
-                      </p>
-                    )}
-                  </div>
+              <div className="mt-4 rounded-xl border border-amber-800/60 bg-amber-950/30 p-5">
+                <p className="font-display text-base text-amber-200">Accès à cet événement</p>
+                <p className="mt-2 text-sm text-slate-300">
+                  {getMembershipMessage(selected, membership, activityMeta)}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <a
+                    href="/mon-compte"
+                    className="inline-flex items-center gap-2 rounded-md border border-amber-600 px-4 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-800/40 transition"
+                  >
+                    🏷️ Adhérer
+                  </a>
+                  {selected.activityType === "AIRSOFT" && (
+                    <button
+                      type="button"
+                      onClick={() => setParticipationAccepted(participationAccepted === true ? null : true)}
+                      className={`inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold transition ${
+                        participationAccepted === true
+                          ? "border-emerald-600 bg-emerald-700/60 text-emerald-100"
+                          : "border-emerald-700 text-emerald-300 hover:bg-emerald-900/40"
+                      }`}
+                    >
+                      💶 Participer (5€)
+                    </button>
+                  )}
+                </div>
+                {participationAccepted === true && (
+                  <p className="mt-3 text-sm text-emerald-400">
+                    ✓ 5€ à régler sur place le jour de l&apos;événement.
+                  </p>
                 )}
-              </>
+              </div>
             )}
 
             {actionError && <p className="mt-3 text-sm text-red-400">{actionError}</p>}
