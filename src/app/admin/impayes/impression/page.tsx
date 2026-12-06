@@ -13,8 +13,8 @@ function fmtDate(date: Date) {
   return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function fmtAmount(cents: number) {
-  return (cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+function fmtAmount(euros: number) {
+  return euros.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 }
 
 export default async function PrintImpayesPage() {
@@ -125,12 +125,15 @@ export default async function PrintImpayesPage() {
       const lines: { label: string; amount: number }[] = [];
 
       if (reg.wantsMeal && !reg.mealPaid) {
+        // mealPrice is stored in euros
         lines.push({ label: "Repas", amount: reg.event.mealPrice });
       }
       if (reg.participationFee > 0 && !reg.participationPaid) {
-        lines.push({ label: "Frais de participation", amount: reg.participationFee });
+        // participationFee is stored in centimes
+        lines.push({ label: "Frais de participation", amount: reg.participationFee / 100 });
       }
       for (const rental of reg.rentals) {
+        // rentalCost is stored in euros
         lines.push({
           label: `Location : ${rental.equipment.name} × ${rental.quantity}`,
           amount: rental.equipment.rentalCost * rental.quantity,
